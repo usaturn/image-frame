@@ -1,0 +1,9 @@
+{
+  "item": {
+    "distDir": "./dist",
+    "buildCommand": "npm run build",
+    "title": "画像を飾る額縁",
+    "description": "ローカルのPNG・JPEG・WebP画像を選び、参加者に共有できる額縁。縦横比を保って表示し、同じ配置の保存済み画像を復元します。",
+    "thumbnailPath": "thumbnail.png"
+  }
+}
