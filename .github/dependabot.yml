@@ -1,0 +1,7 @@
+# commit SHA で固定した action を更新する PR を出す。npm の依存の更新はここでは扱わない。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

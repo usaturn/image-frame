@@ -1,0 +1,60 @@
+name: ci
+
+# PR・main への push・手動実行で ./scripts/verify.sh を実行する。
+# 検証の工程と判定は scripts/verify.sh だけで定め、ローカルと同じものを実行する。
+# workflow には CI 固有の準備（Node と XRift CLI の用意）だけを置く。secret は使わない。
+on:
+  # base は絞らない。main 以外に向けた PR でも結果を出す
+  pull_request:
+  # main 以外の branch（作業用の ref など）の push では動かさない
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# PR は同じ PR の古い実行を取り消す。push と手動実行は実行ごとに別のグループにし、
+# 待機中の実行が後続に置き換えられないようにする（同じグループに待機できるのは 1 件だけ）。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: verify
+    # 版の切り替わりで結果が変わらないよう固定する
+    runs-on: ubuntu-24.04
+    # ローカルでは 1 分かからない。止まったときに既定の 6 時間を待たない
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # AW の .devcontainer/install-xrift.bash と同じ版
+      XRIFT_CLI_VERSION: "0.26.0"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # AW の Dev Container と同じ主版。依存は毎回入れ直す（キャッシュは使わない）
+      - name: Set up Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      # 版を固定して入れ、xrift --version の完全一致を確かめる。
+      # 新しい版があると更新通知が版の前に出るので、照合は空の一時 HOME で行う
+      - name: Install XRift CLI
+        run: |
+          npm install -g --no-audit --no-fund "@xrift/cli@${XRIFT_CLI_VERSION}"
+          version_home="$(mktemp -d)"
+          trap 'rm -rf -- "${version_home:?}"' EXIT
+          version="$(env HOME="${version_home}" xrift --version </dev/null)"
+          if [ "${version}" != "${XRIFT_CLI_VERSION}" ]; then
+            echo "xrift --version is '${version}', expected ${XRIFT_CLI_VERSION}" >&2
+            exit 1
+          fi
+
+      - name: Run scripts/verify.sh
+        run: ./scripts/verify.sh

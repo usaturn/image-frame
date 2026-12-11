@@ -37,13 +37,15 @@ VS Code の「ポート」で 5173 の転送先を開いてください。ポー
 
 ## 検証
 
-開発サーバーを停止してから実行します。
+開発サーバーを停止してから、リポジトリの root で実行します。
 
 ```bash
-npm test
-npm run typecheck
-xrift check --build
+./scripts/verify.sh
 ```
+
+依存の導入（`npm ci`）、型検査、テスト、`dist/` を消してからのビルド、`xrift check` を順に実行し、`xrift check` の結果が全件 APPROVE で `hasReject`・`hasReview` が偽のときだけ成功します。`xrift`（0.26.0）と `jq` が PATH に必要です。XRift の認証は不要で、XRift には何も送信しません。
+
+PR・`main` への push では、GitHub Actions のジョブ `verify` が同じ `./scripts/verify.sh` を実行します。
 
 テストは配置の分離、外部状態の解析、遅い復元、部分失敗、二重操作、配置変更・撤去・権限変更後の遅い処理を対象にします。開発用 Provider とプレビュー画面は本番のエントリから読み込みません。
 
