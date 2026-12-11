@@ -56,5 +56,10 @@ jobs:
             exit 1
           fi
 
+      # TEMPORARY（#1 の失敗の確認）: ランナーの作業ツリーにだけ型エラーを書き出す。revert で取り除く
+      - name: "TEMPORARY: inject a type error on the runner"
+        run: |
+          printf 'export const ciFailureProbe: number = "not a number";\n' > src/ci-failure-probe.ts
+
       - name: Run scripts/verify.sh
         run: ./scripts/verify.sh
